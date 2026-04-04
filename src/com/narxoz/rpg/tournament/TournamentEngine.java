@@ -42,8 +42,14 @@ public class TournamentEngine {
         //   new ArmorHandler(hero.getArmorValue())
         //   new HpHandler()
         // Chain them: dodge.setNext(block).setNext(armor).setNext(hp)
+        DefenseHandler dodge =new DodgeHandler(hero.getDodgeChance(), random.nextLong());
+        DefenseHandler block = new BlockHandler(hero.getBlockRating() / 100.0);
+        DefenseHandler armor =new ArmorHandler(hero.getArmorValue());
+        DefenseHandler hp = new HpHandler();
+        dodge.setNext(block).setNext(armor).setNext(hp);
 
         // TODO: Create an ActionQueue (the invoker).
+        ActionQueue actionQueue = new ActionQueue();
 
         // TODO: Simulate rounds until hero or opponent is defeated (or maxRounds is reached).
         // Each round should:
@@ -58,10 +64,50 @@ public class TournamentEngine {
         //      Do NOT call hero.takeDamage() directly here.
         //   6) Log round results (e.g. "[Round N] Opponent HP: X | Hero HP: Y").
         //   7) Add the log line to result.addLine(...).
+        while (hero.isAlive() && opponent.isAlive() && round < maxRounds) {
+            round++;
+            System.out.println("\n=== Round " + round + " ===");
+
+            actionQueue.enqueue(new AttackCommand(opponent, hero.getAttackPower()));
+            if (hero.getHealPotions() > 0) {
+                actionQueue.enqueue(new HealCommand(hero, 15));
+            }
+            actionQueue.enqueue(new DefendCommand(hero, 0.05));
+
+            System.out.println("  Hero's plan:");
+            for (String desc : actionQueue.getCommandDescriptions()) {
+                System.out.println("    - " + desc);
+            }
+
+            System.out.println("  Executing hero actions...");
+            actionQueue.executeAll();
+
+            if (opponent.isAlive()) {
+                System.out.println("  " + opponent.getName() + " attacks for "
+                        + opponent.getAttackPower() + " damage...");
+                dodge.handle(opponent.getAttackPower(), hero);
+            }
+
+            String logLine = String.format("[Round %d] %s HP: %d | %s HP: %d",
+                    round,
+                    hero.getName(), hero.getHealth(),
+                    opponent.getName(), opponent.getHealth());
+            System.out.println("  " + logLine);
+            result.addLine(logLine);
+        }
+
 
         // TODO: After the loop, determine the winner.
         //   result.setWinner(hero.isAlive() ? hero.getName() : opponent.getName());
-        result.setWinner("TODO");
+        String winner = hero.isAlive() ? hero.getName() : opponent.getName();
+        if (!hero.isAlive() && !opponent.isAlive()) {
+            winner = "Draw";
+        } else if (round == maxRounds) {
+            winner = hero.getHealth() >= opponent.getHealth()
+                    ? hero.getName() : opponent.getName();
+        }
+
+        result.setWinner(winner);
         result.setRounds(round);
         return result;
     }

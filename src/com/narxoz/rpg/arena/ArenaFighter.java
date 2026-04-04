@@ -33,13 +33,17 @@ public class ArenaFighter {
 
     public void takeDamage(int amount) {
         // TODO: Reduce health by amount; clamp health to a minimum of 0.
-        health -= amount;
+        health = Math.max(0, health-amount);
     }
 
     public void heal(int amount) {
         // TODO: Increase health by amount; do not exceed maxHealth.
         // TODO: Decide what happens when healPotions runs out — should healing be blocked?
-        health += amount;
+        if (healPotions <=0){
+            return;
+        }
+        int healed = Math.min(amount,  maxHealth-health);
+        health += healed;
         healPotions--;
     }
 
@@ -47,6 +51,7 @@ public class ArenaFighter {
         // TODO: Add delta to dodgeChance.
         // TODO: Decide whether to clamp dodgeChance between 0.0 and 1.0.
         dodgeChance += delta;
+        dodgeChance = Math.max(0, Math.min(1, dodgeChance));
     }
 
     public boolean isAlive() {
